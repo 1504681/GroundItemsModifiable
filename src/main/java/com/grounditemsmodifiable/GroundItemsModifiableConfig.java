@@ -64,7 +64,7 @@ public interface GroundItemsModifiableConfig extends Config
 {
 	String GROUP = "grounditemsmodifiable";
 	// shown as the last settings section's title; bump with build.gradle and runelite_plugin.json
-	String VERSION = "1.16.0";
+	String VERSION = "1.16.1";
 	String OWNERSHIP_FILTER_MODE = "ownershipFilterMode";
 
 	@ConfigItem(
@@ -309,8 +309,8 @@ public interface GroundItemsModifiableConfig extends Config
 	@ConfigItem(
 		keyName = "iconScale",
 		name = "Icon scale",
-		description = "Size of collapsed icons in icons-only mode, with their box, timer and stack number. 100 is normal.",
-		position = 6,
+		description = "Size of collapsed icons in icons-only mode, with their box and timer. 100 is normal. Below 100 the stack number keeps a readable size.",
+		position = 7,
 		section = overlaySection
 	)
 	default int iconScale()
@@ -323,8 +323,8 @@ public interface GroundItemsModifiableConfig extends Config
 	@ConfigItem(
 		keyName = "expandedScale",
 		name = "Expanded scale",
-		description = "Size of rows showing names (icon, name, price, box, timer) and the tile total. 100 is normal.",
-		position = 7,
+		description = "Size of rows showing names (icon, name, price, box, timer) and the tile total. 100 is normal. Below 100 the icon, box and timer shrink and the text switches to the small font instead of shrinking.",
+		position = 8,
 		section = overlaySection
 	)
 	default int expandedScale()
@@ -336,7 +336,7 @@ public interface GroundItemsModifiableConfig extends Config
 		keyName = "compactMode",
 		name = "Icons only until hovered",
 		description = "Draw only the icon on the ground. A tile shows names, prices and totals while the mouse is over one of its items (the game offers Take), or while the hotkey is held. Needs item icons on.",
-		position = 8,
+		position = 6,
 		section = overlaySection
 	)
 	default boolean compactMode()

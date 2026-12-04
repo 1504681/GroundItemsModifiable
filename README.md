@@ -34,9 +34,9 @@ Ground overlay
 | Stack size format | x 3 | `Prayer potion(4) x 3`, `Prayer potion(4) (3)`, or hidden |
 | Show item icons | on | Icon next to the name on the ground |
 | Icon size | 16 px | Icon height |
-| Icon scale | 100 % | 30–300 %: size of collapsed icons (icons-only mode) with their box, timer and stack number |
-| Expanded scale | 100 % | 30–300 %: size of rows showing names, and of the tile total |
 | Icons only until hovered | off | Only icons on the ground; a tile expands while the game offers Take on it, or while the hotkey is held |
+| Icon scale | 100 % | 30–300 %: size of collapsed icons (icons-only mode) with their box and timer; below 100 % the stack number stays readable |
+| Expanded scale | 100 % | 30–300 %: size of rows showing names, and of the tile total; below 100 % text uses the small font instead of shrinking |
 | Stay expanded after hover | 1000 ms | A hovered tile stays expanded this long after the mouse leaves, unless another tile is hovered |
 | Always expanded from tier | High | In icons-only mode, items above this tier always show name and price |
 | Stack size next to icon | Number only | Collapsed icons show `1,000` right after the icon; can follow the names format or be off |
@@ -108,6 +108,7 @@ Bonus
 
 ## Changelog
 
+- 1.16.1: scaling below 100 % no longer shrinks text into a blur: icons, boxes and timers shrink, text is drawn at pixel size (small font from 80 % down); non-whole scales above 100 % are smoothed; Icons only until hovered moved above the scale settings
 - 1.16.0: Box covers setting replaces Box wraps name: icon only, icon and name, or name only
 - 1.15.1: seeds highlighted while you carry a seed box
 - 1.15.0: Bonus section; grimy herbs highlighted while you carry a herb sack

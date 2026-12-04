@@ -442,8 +442,6 @@ public class GroundItemsModifiableOverlay extends Overlay
 					}
 				}
 			}
-			final int ascent = fm.getAscent();
-			final int descent = fm.getDescent();
 			for (Map.Entry<WorldPoint, List<GroundItem>> tile : rowsByTile.entrySet())
 			{
 				final List<GroundItem> rows = tile.getValue();
@@ -460,6 +458,9 @@ public class GroundItemsModifiableOverlay extends Overlay
 					final boolean hasBar = t != null && (plugin.isHotKeyPressed() || timerVisible(t));
 					final boolean hasText = !tileCollapsed || hasTierBox(item, expandTier) || (item.getQuantity() > 1 && collapsedQuantity != CollapsedQuantity.OFF);
 					final double scale = tileCollapsed && iconRow && !hasTierBox(item, expandTier) ? iconScale : expandedScale;
+					final FontMetrics tfm = textMetrics(graphics, fm, scale);
+					final int ascent = rowUnits(tfm.getAscent(), scale);
+					final int descent = rowUnits(tfm.getDescent(), scale);
 					int top;
 					int bottom;
 					int iconBottom = 0;
@@ -614,7 +615,15 @@ public class GroundItemsModifiableOverlay extends Overlay
 			final WorldPoint worldPoint = item.getItemLayer().getWorldLocation();
 			final boolean collapsed = compact && icon != null && !plugin.isHotKeyPressed() && !hoveredTiles.contains(worldPoint)
 				&& !hasTierBox(item, expandTier);
-			final int textWidth = fm.stringWidth(itemString);
+			// the row is scaled around the tile centre on its baseline. Text is not shrunk with it (see
+			// textMetrics), so below 100 % its size is converted into the row's units for the layout
+			final double scale = collapsed ? iconScale : expandedScale;
+			final FontMetrics tfm = textMetrics(graphics, fm, scale);
+			final int textWidth = rowUnits(tfm.stringWidth(itemString), scale);
+			final int ascent = rowUnits(tfm.getAscent(), scale);
+			final int descent = rowUnits(tfm.getDescent(), scale);
+			// getCanvasTextLocation centred the name in the overlay font; re-centre the width used here
+			final int originX = textPoint.getX() + (fm.stringWidth(itemString) - textWidth) / 2;
 			// collapsed stacks keep a short "x 3" label after the icon
 			// collapsed icons: just "1,000" by default, or the names' format; expanded names keep "x 1,000"
 			final String stackLabel;
@@ -631,22 +640,20 @@ public class GroundItemsModifiableOverlay extends Overlay
 				stackLabel = quantityFormat != QuantityFormat.HIDDEN ? formatStack(item.getQuantity(), quantityFormat) : null;
 			}
 			final String collapsedLabel = collapsed ? stackLabel : null;
-			final int stackLabelSpan = stackLabel != null ? ICON_GAP + fm.stringWidth(stackLabel) : 0;
+			final int stackLabelSpan = stackLabel != null ? ICON_GAP + rowUnits(tfm.stringWidth(stackLabel), scale) : 0;
 
 			// getCanvasTextLocation centres the text on the tile; shift it so icon + text is centred instead
-			final int textX = textPoint.getX() + iconSpan / 2;
+			final int textX = originX + iconSpan / 2;
 			final int textY = textPoint.getY() + rowDy.getOrDefault(item, 0);
 			// collapsed: icon (plus its stack label) centred on the tile; otherwise icon sits left of the text
 			// collapsed: every icon on the tile shares one centred column, stack numbers hang off to the right
-			final int iconX = collapsed ? textPoint.getX() + textWidth / 2 - iconWidth / 2 : textX - iconSpan;
-			final int iconY = textY - (fm.getAscent() + iconHeight) / 2;
+			final int iconX = collapsed ? originX + textWidth / 2 - iconWidth / 2 : textX - iconSpan;
+			final int iconY = textY - (ascent + iconHeight) / 2;
 
-			// scale the whole row around the tile centre on its baseline
-			final double scale = collapsed ? iconScale : expandedScale;
 			final AffineTransform rowTransform = new AffineTransform();
 			if (scale != 1)
 			{
-				final double anchorX = textPoint.getX() + textWidth / 2.0;
+				final double anchorX = originX + textWidth / 2.0;
 				rowTransform.translate(anchorX, textY);
 				rowTransform.scale(scale, scale);
 				rowTransform.translate(-anchorX, -textY);
@@ -655,8 +662,8 @@ public class GroundItemsModifiableOverlay extends Overlay
 
 			if (plugin.isHotKeyPressed())
 			{
-				final int stringWidth = fm.stringWidth(itemString);
-				final int stringHeight = fm.getHeight();
+				final int stringWidth = textWidth;
+				final int stringHeight = rowUnits(tfm.getHeight(), scale);
 
 				// Item bounds
 				int x = textX - 2 - iconSpan;
@@ -731,7 +738,7 @@ public class GroundItemsModifiableOverlay extends Overlay
 					final Color picked = plugin.getItemColor(item.getId());
 					boxColor = look.tint(picked != null ? picked : tierBox ? plugin.getPriceTierColor(value) : config.highlightedColor());
 					final Rectangle r = RowBox.bounds(boxCovers, iconX, iconY, iconWidth, iconHeight, iconSpan,
-						textX, textY, textWidth, fm.getAscent(), fm.getDescent());
+						textX, textY, textWidth, ascent, descent);
 					box = new RoundRectangle2D.Float(r.x - BOX_PAD, r.y - BOX_PAD,
 						r.width + 2 * BOX_PAD, r.height + 2 * BOX_PAD, BOX_ARC, BOX_ARC);
 					shimmer = (shimmerTier != HighlightTier.OFF && value >= shimmerTier.getValueFromTier(config))
@@ -786,7 +793,7 @@ public class GroundItemsModifiableOverlay extends Overlay
 					}
 					else
 					{
-						drawTimerRing(graphics, textX - TIMER_OVERLAY_DIAMETER / 2 - 2, textY - fm.getAscent() / 2, TIMER_OVERLAY_DIAMETER + 2, timer);
+						drawTimerRing(graphics, textX - TIMER_OVERLAY_DIAMETER / 2 - 2, textY - ascent / 2, TIMER_OVERLAY_DIAMETER + 2, timer);
 					}
 				}
 				else if (groundItemTimers == DespawnTimerMode.BAR)
@@ -825,11 +832,7 @@ public class GroundItemsModifiableOverlay extends Overlay
 					// The timer text is drawn separately to have its own color, and is intentionally not included
 					// in the getCanvasTextLocation() call because the timer text can change per frame and we do not
 					// use a monospaced font, which causes the text location on screen to jump around slightly each frame.
-					textComponent.setText(timerText);
-					textComponent.setColor(timer.color);
-					textComponent.setOutline(outline);
-					textComponent.setPosition(new java.awt.Point(textX + fm.stringWidth(itemString), textY));
-					textComponent.render(graphics);
+					drawRowText(graphics, baseTransform, rowTransform, tfm, scale, timerText, timer.color, outline, textX + textWidth, textY);
 				}
 			}
 
@@ -838,20 +841,13 @@ public class GroundItemsModifiableOverlay extends Overlay
 			{
 				if (collapsedLabel != null)
 				{
-					textComponent.setText(collapsedLabel);
-					textComponent.setColor(textColor);
-					textComponent.setOutline(outline);
-					textComponent.setPosition(new java.awt.Point(iconX + iconWidth + ICON_GAP + (box != null ? BOX_PAD + 1 : 0), textY));
-					textComponent.render(graphics);
+					drawRowText(graphics, baseTransform, rowTransform, tfm, scale, collapsedLabel, textColor, outline,
+						iconX + iconWidth + ICON_GAP + (box != null ? BOX_PAD + 1 : 0), textY);
 				}
 				continue;
 			}
 
-			textComponent.setText(itemString);
-			textComponent.setColor(textColor);
-			textComponent.setOutline(outline);
-			textComponent.setPosition(new java.awt.Point(textX, textY));
-			textComponent.render(graphics);
+			drawRowText(graphics, baseTransform, rowTransform, tfm, scale, itemString, textColor, outline, textX, textY);
 		}
 		graphics.setTransform(baseTransform);
 
@@ -871,7 +867,9 @@ public class GroundItemsModifiableOverlay extends Overlay
 	{
 		final long minimum = config.tileTotalMinimum();
 		final AffineTransform baseTransform = graphics.getTransform();
+		final AffineTransform identity = new AffineTransform();
 		final FontMetrics fm = graphics.getFontMetrics();
+		final FontMetrics tfm = textMetrics(graphics, fm, scale);
 
 		for (Map.Entry<WorldPoint, long[]> entry : tileTotals.entrySet())
 		{
@@ -922,9 +920,11 @@ public class GroundItemsModifiableOverlay extends Overlay
 				continue;
 			}
 
-			final int y = textPoint.getY() + tileTopDy.getOrDefault(entry.getKey(), 0) - ROW_GAP - (int) Math.ceil(fm.getDescent() * scale);
+			final int y = textPoint.getY() + tileTopDy.getOrDefault(entry.getKey(), 0) - ROW_GAP
+				- (scale < 1 ? tfm.getDescent() : (int) Math.ceil(fm.getDescent() * scale));
 			graphics.setTransform(baseTransform);
-			if (scale != 1)
+			int x = textPoint.getX();
+			if (scale > 1)
 			{
 				// scaled around its own centre and baseline, like the rows under it
 				final double anchorX = textPoint.getX() + fm.stringWidth(text) / 2.0;
@@ -932,11 +932,74 @@ public class GroundItemsModifiableOverlay extends Overlay
 				graphics.scale(scale, scale);
 				graphics.translate(-anchorX, -y);
 			}
-			textComponent.setText(text);
-			textComponent.setColor(plugin.getPriceTierColor(value));
-			textComponent.setOutline(outline);
-			textComponent.setPosition(new java.awt.Point(textPoint.getX(), y));
+			else if (scale < 1)
+			{
+				// drawn at pixel size in the smaller font, still centred on the tile
+				x += (fm.stringWidth(text) - tfm.stringWidth(text)) / 2;
+			}
+			drawRowText(graphics, baseTransform, identity, tfm, scale, text, plugin.getPriceTierColor(value), outline, x, y);
+		}
+	}
+
+	/**
+	 * The font a row's text is measured and drawn in. Above 100 % the overlay font is enlarged with the row.
+	 * Below 100 % it is never shrunk: the game fonts are 16 px bitmaps and turn to mush at any other size, so
+	 * the text is drawn 1:1, in the game's small font from 80 % down. Other fonts are derived at the smaller size.
+	 */
+	private static FontMetrics textMetrics(Graphics2D graphics, FontMetrics fm, double scale)
+	{
+		if (scale >= 1)
+		{
+			return fm;
+		}
+		final java.awt.Font font = fm.getFont();
+		if (font.getFamily().startsWith(FontManager.getRunescapeFont().getFamily()))
+		{
+			return scale <= 0.8 ? graphics.getFontMetrics(FontManager.getRunescapeSmallFont()) : fm;
+		}
+		return graphics.getFontMetrics(font.deriveFont(Math.max(9f, (float) (font.getSize2D() * scale))));
+	}
+
+	/** A text measurement in pixels, in the units of a row drawn at this scale. */
+	private static int rowUnits(int pixels, double scale)
+	{
+		return scale < 1 ? (int) Math.round(pixels / scale) : pixels;
+	}
+
+	/**
+	 * Draws text at a point of the row's space. Shrunk rows get it unscaled at the transformed point, in the
+	 * font from textMetrics; enlarged rows scale it, smoothed when the factor is not a whole number.
+	 */
+	private void drawRowText(Graphics2D graphics, AffineTransform baseTransform, AffineTransform rowTransform,
+		FontMetrics tfm, double scale, String text, Color color, boolean outline, int x, int y)
+	{
+		textComponent.setText(text);
+		textComponent.setColor(color);
+		textComponent.setOutline(outline);
+		if (scale < 1)
+		{
+			final AffineTransform rowSpace = graphics.getTransform();
+			final java.awt.Font font = graphics.getFont();
+			final java.awt.geom.Point2D p = rowTransform.transform(new java.awt.geom.Point2D.Double(x, y), null);
+			graphics.setTransform(baseTransform);
+			graphics.setFont(tfm.getFont());
+			textComponent.setPosition(new java.awt.Point((int) Math.round(p.getX()), (int) Math.round(p.getY())));
 			textComponent.render(graphics);
+			graphics.setFont(font);
+			graphics.setTransform(rowSpace);
+			return;
+		}
+		final Object aa = graphics.getRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING);
+		final boolean smooth = scale != Math.rint(scale);
+		if (smooth)
+		{
+			graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+		}
+		textComponent.setPosition(new java.awt.Point(x, y));
+		textComponent.render(graphics);
+		if (smooth && aa != null)
+		{
+			graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, aa);
 		}
 	}
 

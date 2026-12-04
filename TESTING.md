@@ -1,5 +1,10 @@
 # In-game checks owed
 
+- Expanded scale 70 % and 50 %: names, prices and Total are crisp (small font), icon/box/timer shrink, box still wraps the name, rows don't overlap. 90 %: normal font, smaller icons.
+- Icon scale 50 % with icons-only on: stack numbers crisp next to the small icons.
+- Expanded scale 150 %: text smoothed, not blocky. 200 %: sharp pixels.
+- Hold the hotkey at Expanded scale 60 %: hide/highlight boxes and name clicks hit the right item.
+- Settings: Icons only until hovered sits above Icon scale.
 - Icon scale 300 % and 30 % with icons-only on: collapsed icons, tier boxes, stack numbers and timers resize; rows in a pile don't overlap.
 - Expanded scale 200 %: hovered pile and the Total line grow, Total sits just above the top row.
 - Hold the hotkey at Expanded scale 200 %: clicking the hide/highlight boxes and the name toggles the right item.

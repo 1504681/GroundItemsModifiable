@@ -728,7 +728,7 @@ public class GroundItemsModifiableOverlay extends Overlay
 			final BoxArea boxCovers = RowBox.resolve(boxArea, icon != null, collapsed);
 			if (boxCovers != null)
 			{
-				final long value = plugin.getValueByMode(item.getGePrice(), item.getHaPrice());
+				final long value = plugin.getTierValue(item);
 				final boolean tierBox = hasTierBox(item, iconBoxTier);
 				if (tierBox || (boxHighlighted && item.listed))
 				{
@@ -1074,7 +1074,7 @@ public class GroundItemsModifiableOverlay extends Overlay
 		for (GroundItem item : visibleItems)
 		{
 			if (highlightedOnly && !item.highlighted
-				&& plugin.getValueByMode(item.getGePrice(), item.getHaPrice()) <= minValue)
+				&& plugin.getTierValue(item) <= minValue)
 			{
 				continue;
 			}
@@ -1884,7 +1884,7 @@ public class GroundItemsModifiableOverlay extends Overlay
 
 	private boolean hasTierBox(GroundItem item, HighlightTier tier)
 	{
-		return tier != HighlightTier.OFF && plugin.getValueByMode(item.getGePrice(), item.getHaPrice()) > tier.getValueFromTier(config);
+		return tier != HighlightTier.OFF && plugin.getTierValue(item) > tier.getValueFromTier(config);
 	}
 
 	private static long sceneKey(int worldViewId, int sceneX, int sceneY)

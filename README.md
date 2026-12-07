@@ -24,6 +24,8 @@ Item lists
 | Setting | Default | What it does |
 |---|---|---|
 | Highlighted if noted | empty | Items highlighted only when they drop noted, same format as Highlighted items (`Logs, Grimy *, Coal>50`) |
+| Hidden if not noted | empty | Items hidden only when they drop unnoted, whatever the stack is worth; the noted drop follows the normal rules |
+| Insane / High / Medium / Low value items | empty | Items always treated as that value tier, whatever their price: tier colour, box, shimmer, lootbeam, notification; never hidden by value |
 
 The panel is grouped into sections: Item lists, Ground overlay, Colours and value tiers, Tile highlight, Despawn timer, Renames, Right-click menu, Lootbeams, Notifications, Hotkey. Settings carried over from Ground Items behave as they did there. The ones this fork adds:
 
@@ -108,6 +110,7 @@ Bonus
 
 ## Changelog
 
+- 1.17.0: Hidden if not noted list; a list per value tier (Insane, High, Medium, Low value items) to treat any item as that tier (#3)
 - 1.16.1: scaling below 100 % no longer shrinks text into a blur: icons, boxes and timers shrink, text is drawn at pixel size (small font from 80 % down); non-whole scales above 100 % are smoothed; Icons only until hovered moved above the scale settings
 - 1.16.0: Box covers setting replaces Box wraps name: icon only, icon and name, or name only
 - 1.15.1: seeds highlighted while you carry a seed box

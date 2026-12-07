@@ -64,7 +64,7 @@ public interface GroundItemsModifiableConfig extends Config
 {
 	String GROUP = "grounditemsmodifiable";
 	// shown as the last settings section's title; bump with build.gradle and runelite_plugin.json
-	String VERSION = "1.16.1";
+	String VERSION = "1.17.0";
 	String OWNERSHIP_FILTER_MODE = "ownershipFilterMode";
 
 	@ConfigItem(
@@ -176,10 +176,70 @@ public interface GroundItemsModifiableConfig extends Config
 	void setHiddenItems(String key);
 
 	@ConfigItem(
+		keyName = "unnotedHiddenItems",
+		name = "Hidden if not noted",
+		description = "Items hidden only when they drop unnoted, however much the stack is worth; the noted item follows the normal rules. Same format as Hidden items: item1, item2, Grimy *",
+		position = 3,
+		section = itemLists
+	)
+	default String unnotedHiddenItems()
+	{
+		return "";
+	}
+
+	@ConfigItem(
+		keyName = "insaneValueItems",
+		name = "Insane value items",
+		description = "Items always treated as insane value, whatever their price: they get the tier's colour, box, shimmer, lootbeam and notification, and are never hidden by value. Same format as Highlighted items: item1, item2, Logs>100, Grimy *",
+		position = 4,
+		section = itemLists
+	)
+	default String insaneValueItems()
+	{
+		return "";
+	}
+
+	@ConfigItem(
+		keyName = "highValueItems",
+		name = "High value items",
+		description = "Items always treated as high value, whatever their price: they get the tier's colour, box, shimmer, lootbeam and notification, and are never hidden by value. Same format as Highlighted items: item1, item2, Logs>100, Grimy *",
+		position = 5,
+		section = itemLists
+	)
+	default String highValueItems()
+	{
+		return "";
+	}
+
+	@ConfigItem(
+		keyName = "mediumValueItems",
+		name = "Medium value items",
+		description = "Items always treated as medium value, whatever their price: they get the tier's colour, box, shimmer, lootbeam and notification, and are never hidden by value. Same format as Highlighted items: item1, item2, Logs>100, Grimy *",
+		position = 6,
+		section = itemLists
+	)
+	default String mediumValueItems()
+	{
+		return "";
+	}
+
+	@ConfigItem(
+		keyName = "lowValueItems",
+		name = "Low value items",
+		description = "Items always treated as low value, whatever their price: they get the tier's colour, box, shimmer, lootbeam and notification, and are never hidden by value. Same format as Highlighted items: item1, item2, Logs>100, Grimy *",
+		position = 7,
+		section = itemLists
+	)
+	default String lowValueItems()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "showHighlightedOnly",
 		name = "Show highlighted items only",
 		description = "Configures whether or not to draw items only on your highlighted list.",
-		position = 3,
+		position = 8,
 		section = itemLists
 	)
 	default boolean showHighlightedOnly()
@@ -191,7 +251,7 @@ public interface GroundItemsModifiableConfig extends Config
 		keyName = "dontHideUntradeables",
 		name = "Do not hide untradeables",
 		description = "Configures whether or not untradeable items ignore hiding under settings.",
-		position = 4,
+		position = 9,
 		section = itemLists
 	)
 	default boolean dontHideUntradeables()
@@ -203,7 +263,7 @@ public interface GroundItemsModifiableConfig extends Config
 		keyName = "hideUnderValue",
 		name = "Hide under value",
 		description = "Configures hidden ground items under both GE and HA value.",
-		position = 5,
+		position = 10,
 		section = itemLists
 	)
 	default int getHideUnderValue()
@@ -215,7 +275,7 @@ public interface GroundItemsModifiableConfig extends Config
 		keyName = OWNERSHIP_FILTER_MODE,
 		name = "Ownership filter",
 		description = "Show all items, takeable items, or only your or your group's drops.",
-		position = 6,
+		position = 11,
 		section = itemLists
 	)
 	default OwnershipFilterMode ownershipFilterMode()

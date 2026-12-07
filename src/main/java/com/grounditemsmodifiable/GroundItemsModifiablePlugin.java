@@ -174,6 +174,10 @@ public class GroundItemsModifiablePlugin extends Plugin
 	private ItemList highlightedItems = new ItemList(Collections.emptyList());
 	private ItemList hiddenItems = new ItemList(Collections.emptyList());
 	private ItemList notedHighlightItems = new ItemList(Collections.emptyList());
+	private ItemList unnotedHiddenItems = new ItemList(Collections.emptyList());
+	// items treated as a value tier whatever their price, highest tier first
+	private ItemList[] tierItems = {};
+	private static final HighlightTier[] TIER_LISTS = {HighlightTier.INSANE, HighlightTier.HIGH, HighlightTier.MEDIUM, HighlightTier.LOW};
 	// a herb sack (any variant) is in the inventory: unnoted grimy herbs count as highlighted
 	private boolean carryingHerbSack;
 	// a seed box is in the inventory: seeds count as highlighted
@@ -630,6 +634,10 @@ public class GroundItemsModifiablePlugin extends Plugin
 			{
 				reason = "has its own picked colour, and coloured items are never hidden (right-click it with the hotkey held to reset)";
 			}
+			else if (forcedTier(item) != null)
+			{
+				reason = "on the " + forcedTier(item).name().toLowerCase() + " value items list";
+			}
 			else if (item.highlighted)
 			{
 				reason = "has a value tier colour, and coloured items are never hidden";
@@ -716,6 +724,19 @@ public class GroundItemsModifiablePlugin extends Plugin
 		highlightedItems = new ItemList(Text.fromCSV(config.getHighlightItems()));
 		hiddenItems = new ItemList(Text.fromCSV(config.getHiddenItems()));
 		notedHighlightItems = new ItemList(Text.fromCSV(config.notedHighlightItems()));
+		unnotedHiddenItems = new ItemList(Text.fromCSV(config.unnotedHiddenItems()));
+		final ItemList[] tiers = {
+			new ItemList(Text.fromCSV(config.insaneValueItems())),
+			new ItemList(Text.fromCSV(config.highValueItems())),
+			new ItemList(Text.fromCSV(config.mediumValueItems())),
+			new ItemList(Text.fromCSV(config.lowValueItems()))
+		};
+		boolean anyTierItems = false;
+		for (ItemList tier : tiers)
+		{
+			anyTierItems |= !tier.getItems().isEmpty();
+		}
+		tierItems = anyTierItems ? tiers : new ItemList[0];
 		parseRenames();
 
 		// Cache colors
@@ -998,7 +1019,9 @@ public class GroundItemsModifiablePlugin extends Plugin
 		final int hiddenOrHighlighted = isHiddenOrHighlighted(groundItem);
 		if (hiddenOrHighlighted == HIGHLIGHTED)
 		{
-			return itemColor != null ? itemColor : config.highlightedColor();
+			// an item also on a value tier list takes that tier's colour instead of the highlight colour
+			return itemColor != null ? itemColor
+				: forcedTier(groundItem) != null ? getPriceTierColor(getTierValue(groundItem)) : config.highlightedColor();
 		}
 
 		// Explicit hide takes priority over implicit highlight
@@ -1013,7 +1036,7 @@ public class GroundItemsModifiablePlugin extends Plugin
 			return itemColor;
 		}
 
-		final long price = getValueByMode(groundItem.getGePrice(), groundItem.getHaPrice());
+		final long price = getTierValue(groundItem);
 		for (PriceHighlight highlight : priceChecks)
 		{
 			if (price > highlight.getPrice())
@@ -1025,6 +1048,31 @@ public class GroundItemsModifiablePlugin extends Plugin
 		return null;
 	}
 
+	/** The value tier list an item is on (the highest, if several), or null. */
+	HighlightTier forcedTier(GroundItem item)
+	{
+		final ItemList[] tiers = tierItems;
+		for (int i = 0; i < tiers.length; i++)
+		{
+			if (tiers[i].matches(item) != ItemList.NONE)
+			{
+				return TIER_LISTS[i];
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The value every tier rule compares (colour, box, shimmer, glow, tile, lootbeam, notification): the
+	 * item's real value, raised into its tier when it is on a value tier list.
+	 */
+	long getTierValue(GroundItem item)
+	{
+		final long value = getValueByMode(item.getGePrice(), item.getHaPrice());
+		final HighlightTier forced = forcedTier(item);
+		return forced == null ? value : Math.max(value, (long) forced.getValueFromTier(config) + 1);
+	}
+
 	private boolean isHidden(GroundItem groundItem)
 	{
 		final int hiddenOrHighlighted = isHiddenOrHighlighted(groundItem);
@@ -1032,8 +1080,9 @@ public class GroundItemsModifiablePlugin extends Plugin
 		final boolean underGe = groundItem.getGePrice() < config.getHideUnderValue();
 		final boolean underHa = groundItem.getHaPrice() < config.getHideUnderValue();
 
-		// Explicit highlight takes priority over implicit hide
-		return hiddenOrHighlighted == HIDDEN || (hiddenOrHighlighted != HIGHLIGHTED && canBeHidden && underGe && underHa);
+		// Explicit highlight (or a value tier list) takes priority over implicit hide
+		return hiddenOrHighlighted == HIDDEN
+			|| (hiddenOrHighlighted != HIGHLIGHTED && canBeHidden && underGe && underHa && forcedTier(groundItem) == null);
 	}
 
 	private static final int NONE = 0;
@@ -1061,6 +1110,10 @@ public class GroundItemsModifiablePlugin extends Plugin
 		}
 
 		int hi = hiddenItems.matches(item);
+		if (!noted)
+		{
+			hi = Math.max(hi, unnotedHiddenItems.matches(item));
+		}
 		if (hi == ItemList.EXACT)
 		{
 			return HIDDEN;
@@ -1110,7 +1163,7 @@ public class GroundItemsModifiablePlugin extends Plugin
 			hiddenOrHighlighted == HIGHLIGHTED;
 
 		final boolean shouldNotifyTier = config.notifyTier() != HighlightTier.OFF &&
-			getValueByMode(item.getGePrice(), item.getHaPrice()) > config.notifyTier().getValueFromTier(config) &&
+			getTierValue(item) > config.notifyTier().getValueFromTier(config) &&
 			hiddenOrHighlighted != HIDDEN;
 
 		final String dropType;
@@ -1221,7 +1274,7 @@ public class GroundItemsModifiablePlugin extends Plugin
 				continue;
 			}
 
-			long itemPrice = getValueByMode(groundItem.getGePrice(), groundItem.getHaPrice());
+			long itemPrice = getTierValue(groundItem);
 			if (itemPrice > highestPrice)
 			{
 				highestPrice = itemPrice;

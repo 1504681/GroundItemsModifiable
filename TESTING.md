@@ -1,5 +1,8 @@
 # In-game checks owed
 
+- Hidden if not noted: an item on it is hidden unnoted even when the stack passes Hide under value; the noted drop shows as normal.
+- High value items list with a cheap item (e.g. Bones): high tier colour, box/shimmer/lootbeam/notification as a high-value drop, not hidden by value; Total line still sums the real price. Same item also on Highlighted items: still the tier colour.
+- Item on the Hidden items list and a tier list: stays hidden.
 - Expanded scale 70 % and 50 %: names, prices and Total are crisp (small font), icon/box/timer shrink, box still wraps the name, rows don't overlap. 90 %: normal font, smaller icons.
 - Icon scale 50 % with icons-only on: stack numbers crisp next to the small icons.
 - Expanded scale 150 %: text smoothed, not blocky. 200 %: sharp pixels.
